@@ -343,6 +343,53 @@ export function arabicSlug(input: string, options: ArabicSlugOptions = {}): stri
   return maxLength === undefined ? slug : truncate(slug, maxLength, separator);
 }
 
+/**
+ * Return `base` if it is free, otherwise append `-2`, `-3`, ... until it is.
+ * Comparison with `existing` ignores case.
+ *
+ * @throws TypeError if `base` is empty, or an argument is invalid.
+ * @example
+ * makeUniqueSlug("my-post", ["My-Post", "my-post-2"]); // "my-post-3"
+ */
+export function makeUniqueSlug(
+  base: string,
+  existing: Iterable<string>,
+  options: Pick<ArabicSlugOptions, "separator"> = {},
+): string {
+  assertString(base, "base");
+  if (base === "") {
+    throw new TypeError("base must not be empty");
+  }
+  // A plain string is iterable too, but passing one is almost certainly a mistake.
+  if (
+    typeof existing !== "object" ||
+    existing === null ||
+    typeof existing[Symbol.iterator] !== "function"
+  ) {
+    throw new TypeError("existing must be an iterable of strings");
+  }
+  if (options === null || typeof options !== "object") {
+    throw new TypeError("options must be an object");
+  }
+  const { separator = "-" } = options;
+  assertString(separator, "separator");
+  if (/[a-zA-Z0-9\u0600-\u06FF]/.test(separator)) {
+    throw new TypeError("separator must not contain letters or digits");
+  }
+
+  const taken = new Set<string>();
+  for (const slug of existing) {
+    assertString(slug, "existing entry");
+    taken.add(slug.toLowerCase());
+  }
+
+  let candidate = base;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n++) {
+    candidate = `${base}${separator}${n}`;
+  }
+  return candidate;
+}
+
 /** Alias for {@link arabicSlug}. */
 export const slugifyArabic = arabicSlug;
 

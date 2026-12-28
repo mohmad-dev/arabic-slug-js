@@ -45,6 +45,24 @@ CommonJS works too:
 const { arabicSlug } = require("@mohmad-dev/arabic-slug-js");
 ```
 
+## Unique slugs
+
+`makeUniqueSlug(base, existing, options?)` returns `base` if it is free,
+otherwise it appends `-2`, `-3`, and so on. Matching ignores case. Pass
+`{ separator }` to use something other than `-`. An empty `base` throws, so
+give titles with no letters or digits a fallback:
+
+```js
+import { arabicSlug, makeUniqueSlug } from "@mohmad-dev/arabic-slug-js";
+
+const taken = new Set(["my-first-post"]); // slugs already saved in your CMS
+const base = arabicSlug("My First Post") || "post";
+const slug = makeUniqueSlug(base, taken);
+
+console.log(slug); // "my-first-post-2"
+taken.add(slug);
+```
+
 ## Options
 
 ```ts
