@@ -1,5 +1,7 @@
 # arabic-slug-js
 
+English | [العربية](README.ar.md) 
+
 Zero-dependency TypeScript/JavaScript library that converts Arabic and
 mixed Arabic/Latin text into URL-safe slugs.
 
