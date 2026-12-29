@@ -75,6 +75,7 @@ arabicSlug(input, {
   preserveArabic: false,
   replacements: {},    // custom string map applied before transliteration
   fallback: "post", // slugified when the input produces an empty slug
+  stopwords: false,  // true, or your own list of words to drop
 });
 ```
 
@@ -86,6 +87,7 @@ arabicSlug(input, {
 | `preserveArabic` | `boolean`                | `false` | Keep Arabic letters instead of transliterating them.                                 |
 | `replacements`   | `Record<string, string>` | —       | Custom replacements applied before built-in rules, longest-key-first in one pass.    |
 | `fallback` | `string` | — | Used when the slug is empty; slugified with the same options. If omitted, the result stays empty. |
+| `stopwords` | `boolean \| string[]` | `false` | Drop filler words: `true` uses the built-in Arabic and English list, or give your own words. See [Stopwords](#stopwords). |
 
 ```ts
 arabicSlug("مرحبا بالعالم", { separator: "_" });
@@ -120,6 +122,37 @@ arabicSlug("مدرسة القاهرة ٢٠٢٦ & C++", {
 (longest-key-first, single-pass), so it takes precedence over both
 default transliteration (including `&` → `"and"`/`"و"`) and `preserveArabic`
 while leaving unmatched Arabic text to follow `preserveArabic`.
+
+### Stopwords
+
+Long titles make long slugs. `stopwords: true` drops common filler words, using
+the built-in list exported as `DEFAULT_STOPWORDS` (Arabic words such as في، من،
+إلى، على، و and English words such as the, of, and, in). Pass an array to use
+your own words instead.
+
+```ts
+import { arabicSlug } from "@mohmad-dev/arabic-slug-js";
+
+arabicSlug("رحلة إلى القاهرة", { stopwords: true });
+// "rhla-alqahra"
+
+arabicSlug("The Best of Cairo", { stopwords: true });
+// "best-cairo"
+
+arabicSlug("أخبار اليوم في مصر", { stopwords: ["اليوم"] });
+// "akhbar-fy-msr"
+
+arabicSlug("في من", { stopwords: true });
+// "fy-mn" (every word is a stopword, so none is dropped)
+```
+
+- Words are matched on the original text, before `replacements` and
+  transliteration, and only as whole words: in والقاهرة the attached و stays.
+- Matching ignores case, diacritics and tatweel, and treats أ إ آ ٱ as ا and
+  ى as ي, so فِي، فـي and فى all match في.
+- If every word of the input is a stopword, none is dropped, so this option
+  never makes the slug empty on its own. `fallback` still applies when the
+  input has no letters or digits at all.
 
 ## `transliterateArabic`
 

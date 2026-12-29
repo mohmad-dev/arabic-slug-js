@@ -42,7 +42,30 @@ export interface ArabicSlugOptions {
    * both default transliteration and `preserveArabic`.
    */
   replacements?: Record<string, string>;
+  /**
+   * Drop filler words before transliteration: `true` uses the built-in
+   * Arabic and English list ({@link DEFAULT_STOPWORDS}), or pass your own
+   * words. Matching ignores case, diacritics, tatweel and the alef and yeh
+   * spellings (أ إ آ ٱ match ا, ى matches ي). If every word is a stopword,
+   * none is dropped, so the slug never ends up empty because of this option.
+   * @default false
+   */
+  stopwords?: boolean | readonly string[];
 }
+
+/**
+ * The built-in stopwords used by `stopwords: true`: common Arabic
+ * prepositions, conjunctions and particles, and common English ones.
+ */
+export const DEFAULT_STOPWORDS: readonly string[] = Object.freeze([
+  // Arabic
+  "في", "من", "إلى", "على", "عن", "مع", "و", "أو", "ثم", "أن", "إن",
+  "هذا", "هذه", "ذلك", "تلك", "الذي", "التي", "كل", "قد", "لا", "ما",
+  "هل", "حتى", "بين", "عند", "منذ", "لكن", "بل", "كما",
+  // English
+  "a", "an", "the", "and", "or", "of", "in", "on", "at", "to", "for",
+  "with", "by", "from", "is", "are", "as", "into",
+]);
 
 /** Arabic letters -> Latin transliteration (unvocalised, slug-oriented). */
 const ARABIC_MAP: Readonly<Record<string, string>> = {
@@ -260,6 +283,38 @@ function stripArabicMarks(input: string): string {
   return convertDigits(out);
 }
 
+/** Fold a word for stopword matching: case, marks, tatweel and alef/yeh spellings. */
+function foldWord(word: string): string {
+  let out = "";
+  for (const ch of word.normalize("NFC")) {
+    if (ch !== TATWEEL && !isArabicMark(ch)) out += ch;
+  }
+  return out
+    .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+/** Words for stopword matching: letters, marks and digits, with inner apostrophes (don't). */
+const WORD_PATTERN = /[\p{L}\p{M}\p{N}]+(?:['\u2019][\p{L}\p{M}\p{N}]+)*/gu;
+
+function removeStopwords(text: string, stopwords: true | readonly string[]): string {
+  const list = stopwords === true ? DEFAULT_STOPWORDS : stopwords;
+  const folded = new Set<string>();
+  for (const word of list) {
+    if (typeof word !== "string" || word.trim() === "") {
+      throw new TypeError("stopwords entries must be non-empty strings");
+    }
+    folded.add(foldWord(word.trim()));
+  }
+  const words = text.match(WORD_PATTERN) ?? [];
+  // Keep the text as it is when nothing would be left.
+  if (words.length === 0 || words.every((w) => folded.has(foldWord(w)))) return text;
+  return text.replace(WORD_PATTERN, (w) => (folded.has(foldWord(w)) ? " " : w));
+}
+
 /** café -> cafe, straße -> strasse; Arabic characters are left alone. */
 function stripLatinAccents(text: string): string {
   let out = "";
@@ -342,6 +397,7 @@ function applyReplacements(
  * arabicSlug("مرحبا بالعالم", { preserveArabic: true }); // "مرحبا-بالعالم"
  * arabicSlug("مرحبا بالعالم", { separator: "_" });       // "mrhba_balaalm"
  * arabicSlug("مرحبا بالعالم", { maxLength: 8 });         // "mrhba"
+ * arabicSlug("رحلة إلى القاهرة", { stopwords: true });   // "rhla-alqahra"
  */
 export function arabicSlug(input: string, options: ArabicSlugOptions = {}): string {
   assertString(input, "input");
@@ -355,6 +411,7 @@ export function arabicSlug(input: string, options: ArabicSlugOptions = {}): stri
     maxLength,
     preserveArabic = false,
     replacements,
+    stopwords = false,
   } = options;
 
   if (typeof separator !== "string") {
@@ -379,9 +436,15 @@ export function arabicSlug(input: string, options: ArabicSlugOptions = {}): stri
   }
 
   if (options.fallback !== undefined) assertString(options.fallback, "fallback");
-  
+  if (typeof stopwords !== "boolean" && !Array.isArray(stopwords)) {
+    throw new TypeError("stopwords must be a boolean or an array of strings");
+  }
+
+  // Stopwords are matched on the original words, before replacements and transliteration.
+  const words =
+    stopwords === false ? input : removeStopwords(input, stopwords);
   const source =
-    replacements !== undefined ? applyReplacements(input, replacements) : input;
+    replacements !== undefined ? applyReplacements(words, replacements) : words;
 
   let text = preserveArabic
     ? stripArabicMarks(source)
