@@ -32,7 +32,7 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
-  "homepage": "https://github.com/mohmad-dev/arabic-slug-js#readme",
+  "homepage": "https://www.npmjs.com/package/@mohmad-dev/arabic-slug-js",
   "keywords": [
     "arabic",
     "slug",
@@ -53,7 +53,9 @@
     "esm",
     "commonjs",
     "unique-slug",
-    "make-unique-slug"
+    "make-unique-slug",
+    "arabic-slugify",
+    "seo-url"
   ],
   "license": "MIT",
   "main": "./dist/cjs/index.js",

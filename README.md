@@ -1,5 +1,7 @@
 # arabic-slug-js
 
+[![npm version](https://img.shields.io/npm/v/%40mohmad-dev%2Farabic-slug-js)](https://www.npmjs.com/package/@mohmad-dev/arabic-slug-js) [![npm downloads](https://img.shields.io/npm/dm/%40mohmad-dev%2Farabic-slug-js)](https://www.npmjs.com/package/@mohmad-dev/arabic-slug-js) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 English | [العربية](README.ar.md) 
 
 Zero-dependency TypeScript/JavaScript library that converts Arabic and
@@ -197,6 +199,19 @@ npm install
 npm test       # builds ESM + CJS, then runs node:test suites
 npm run build  # tsc -> dist/esm + dist/cjs
 npm run typecheck
+```
+
+## Real-world integration: product URLs (Next.js)
+
+```ts
+import { arabicSlug, makeUniqueSlug } from "@mohmad-dev/arabic-slug-js";
+
+// When a merchant creates a product with an Arabic title:
+const slug = arabicSlug("أفضل مطعم في القاهرة 2026");
+// "afdl-mtam-fy-alqahra-2026" — safe for URLs, sitemaps and canonical tags
+
+// Guarantee uniqueness against slugs already in your database:
+const unique = makeUniqueSlug(slug, existingSlugs);
 ```
 
 ## Related packages
